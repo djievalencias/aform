@@ -1,0 +1,31 @@
+version: "2"
+
+linters:
+  default: standard
+
+  settings:
+    errcheck:
+      # Suppress idiomatic Go patterns that aren't real bugs.
+      # Real-bug errcheck findings (Unmarshal, Scan, Ack/Nack, service-call
+      # failures) are NOT excluded — they get logged explicitly at the call site.
+      exclude-functions:
+        # Interface form first — should match anything implementing io.Closer
+        - (io.Closer).Close
+        # Concrete types — needed because v2's errcheck interface dispatch is
+        # unreliable for some receiver types.
+        - (*database/sql.DB).Close
+        - (*database/sql.Rows).Close
+        - (*database/sql.Tx).Rollback
+        - (*os.File).Close
+        - (*github.com/rabbitmq/amqp091-go.Connection).Close
+        - (*github.com/rabbitmq/amqp091-go.Channel).Close
+
+  exclusions:
+    # Source-pattern backup: any line ending in .Close() or .Rollback() is
+    # treated as the intentional cleanup pattern. Catches anything the
+    # exclude-functions list above misses.
+    rules:
+      - linters: [errcheck]
+        source: '\.Close\(\)$'
+      - linters: [errcheck]
+        source: '\.Rollback\(\)$'

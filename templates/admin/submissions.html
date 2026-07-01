@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responses — {{ .Form.Title }} — aform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="admin-nav">
+        <a href="/admin/dashboard" class="nav-brand">a<span class="nav-accent">form</span></a>
+        <div class="nav-right">
+            <span class="nav-email">{{ .Email }}</span>
+            <form method="POST" action="/admin/logout" style="display:inline">
+                <button type="submit" class="nav-btn">Sign Out</button>
+            </form>
+        </div>
+    </nav>
+    <main class="container submissions-page">
+        <div class="header-row anim-fade-up">
+            <div>
+                <h2 class="page-title">{{ .Form.Title }}</h2>
+                <p class="page-subtitle">Responses</p>
+            </div>
+            <div class="header-actions">
+                <a href="/admin/forms/{{ .Form.ID }}/edit" class="btn">Back to Form</a>
+                <a href="/admin/forms/{{ .Form.ID }}/submissions/csv" class="btn btn-primary">Export CSV</a>
+            </div>
+        </div>
+
+        {{ if .Error }}
+        <div class="alert alert-error anim-fade-up anim-delay-1">{{ .Error }}</div>
+        {{ end }}
+
+        {{ if .Submissions }}
+        <div class="table-wrap anim-fade-up anim-delay-1">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Submitted</th>
+                        {{ range .Form.Questions }}
+                        <th>{{ .Label }}</th>
+                        {{ end }}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ $questions := .Form.Questions }}
+                    {{ $fileQIDs := .FileQuestionIDs }}
+                    {{ range $i, $sub := .Submissions }}
+                    <tr>
+                        <td>{{ $sub.ID }}</td>
+                        <td>{{ $sub.SubmittedAt.Format "Jan 02, 2006 15:04" }}</td>
+                        {{ range $q := $questions }}
+                        <td>
+                            {{ range $sub.Answers }}
+                                {{ if eq .QuestionID $q.ID }}
+                                    {{ if index $fileQIDs $q.ID }}
+                                        {{ if .Value }}<a href="{{ .Value }}" target="_blank"><img src="{{ .Value }}" alt="Uploaded file" style="max-height:80px;max-width:120px;border-radius:4px;"></a>{{ end }}
+                                    {{ else }}
+                                        {{ .Value }}
+                                    {{ end }}
+                                {{ end }}
+                            {{ end }}
+                        </td>
+                        {{ end }}
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+        {{ else }}
+        <div class="card anim-fade-up anim-delay-1">
+            <div class="empty-state">
+                <span class="empty-state-icon">&#128233;</span>
+                <p>No responses yet. Share the public link to start collecting submissions.</p>
+            </div>
+        </div>
+        {{ end }}
+    </main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+[Unit]
+Description=Redis Exporter
+After=network.target
+
+[Service]
+User=root
+EnvironmentFile=/etc/redis_exporter.env
+ExecStart=/usr/local/bin/redis_exporter   --redis.addr=rediss://group5-aform-riz.private.devopsinstitute.id:6380   --redis.password=YourSuperStrongRedisPasswordHere   --skip-tls-verification   --web.listen-address=127.0.0.1:9121   --web.telemetry-path=/metrics
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

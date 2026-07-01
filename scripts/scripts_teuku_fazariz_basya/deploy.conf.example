@@ -1,0 +1,13 @@
+# Per-instance deploy config. Install this at /etc/aform/deploy.conf on each
+# EC2 instance, customising ENV to match where the instance lives.
+#
+# Read by /opt/aform/deploy.sh via `source`. Bash key=value syntax.
+#
+# Example values per environment:
+#   dev instance:     ENV=dev
+#   staging instance: ENV=staging
+#   prod instance:    ENV=prod
+
+ARTIFACT_BUCKET="group6-aform-artifacts-bucket"
+ENV="dev"
+AWS_REGION="ap-southeast-3"

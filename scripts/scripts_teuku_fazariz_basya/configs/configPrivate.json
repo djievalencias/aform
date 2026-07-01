@@ -1,0 +1,53 @@
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "cwagent"
+  },
+  "logs": {
+    "metrics_collected": {
+      "prometheus": {
+        "cluster_name": "private",
+        "prometheus_config_path": "/opt/aws/amazon-cloudwatch-agent/etc/prometheus.yaml",
+        "log_group_name": "/group5-aform-riz/private",
+        "emf_processor": {
+          "metric_namespace": "group5-aform-riz/private",
+          "metric_declaration": [
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^postgres$",
+              "dimensions": [["job"]],
+              "metric_selectors": [
+                "^pg_up$",
+                "^pg_stat_database_xact_commit$",
+                "^pg_stat_database_xact_rollback$",
+                "^pg_stat_database_blks_hit$",
+                "^pg_stat_activity_count$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^redis$",
+              "dimensions": [["job"]],
+              "metric_selectors": [
+                "^redis_up$",
+                "^redis_memory_used_bytes$",
+                "^redis_connected_clients$",
+                "^redis_commands_processed_total$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^rabbitmq$",
+              "dimensions": [["job"]],
+              "metric_selectors": [
+                "^rabbitmq_identity_info$",
+                "^rabbitmq_queue_messages$",
+                "^rabbitmq_queue_messages_unacknowledged$"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

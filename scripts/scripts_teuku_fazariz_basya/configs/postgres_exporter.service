@@ -1,0 +1,13 @@
+[Unit]
+Description=PostgreSQL Exporter
+After=network.target postgresql.service
+
+[Service]
+User=root
+EnvironmentFile=/etc/postgres_exporter.env
+ExecStart=/usr/local/bin/postgres_exporter   --web.listen-address=127.0.0.1:9187   --web.telemetry-path=/metrics
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

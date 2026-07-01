@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ if .Form }}{{ .Form.Title }} — {{ end }}aform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="public-page">
+    <div class="public-form-container">
+        {{ if .Error }}
+        <div class="alert alert-error">{{ .Error }}</div>
+        {{ else }}
+        <div class="public-form-header">
+            <h1>{{ .Form.Title }}</h1>
+            {{ if .Form.Description }}
+            <p class="form-description">{{ .Form.Description }}</p>
+            {{ end }}
+        </div>
+
+        <div class="public-form-card">
+            <form method="POST" action="/f/{{ .Form.Slug }}" enctype="multipart/form-data">
+                {{ range .Form.Questions }}
+                <div class="form-group">
+                    <label>
+                        {{ .Label }}
+                        {{ if .IsRequired }}<span class="required">*</span>{{ end }}
+                    </label>
+
+                    {{ if eq .Type "text" }}
+                    <input type="text" name="q_{{ .ID }}" {{ if .IsRequired }}required{{ end }} placeholder="Your answer">
+
+                    {{ else if eq .Type "textarea" }}
+                    <textarea name="q_{{ .ID }}" rows="4" {{ if .IsRequired }}required{{ end }} placeholder="Your answer"></textarea>
+
+                    {{ else if eq .Type "radio" }}
+                    <div class="options-group">
+                        {{ $qid := .ID }}
+                        {{ $required := .IsRequired }}
+                        {{ range .OptionsList }}
+                        <label class="option-label">
+                            <input type="radio" name="q_{{ $qid }}" value="{{ . }}" {{ if $required }}required{{ end }}>
+                            {{ . }}
+                        </label>
+                        {{ end }}
+                    </div>
+
+                    {{ else if eq .Type "checkbox" }}
+                    <div class="options-group">
+                        {{ $qid := .ID }}
+                        {{ range .OptionsList }}
+                        <label class="option-label">
+                            <input type="checkbox" name="q_{{ $qid }}" value="{{ . }}">
+                            {{ . }}
+                        </label>
+                        {{ end }}
+                    </div>
+
+                    {{ else if eq .Type "dropdown" }}
+                    <select name="q_{{ .ID }}" {{ if .IsRequired }}required{{ end }}>
+                        <option value="">Select an option</option>
+                        {{ range .OptionsList }}
+                        <option value="{{ . }}">{{ . }}</option>
+                        {{ end }}
+                    </select>
+
+                    {{ else if eq .Type "file" }}
+                    <input type="file" name="q_{{ .ID }}" accept="image/jpeg,image/png,image/gif,image/webp" {{ if .IsRequired }}required{{ end }}>
+                    <p class="field-hint">Accepted formats: JPEG, PNG, GIF, WebP. Max 2MB after compression.</p>
+                    {{ end }}
+                </div>
+                {{ end }}
+
+                <button type="submit" class="btn btn-primary btn-full">Submit</button>
+            </form>
+        </div>
+
+        <div class="powered-by">
+            Powered by <a href="/">aform</a>
+        </div>
+        {{ end }}
+    </div>
+</body>
+</html>

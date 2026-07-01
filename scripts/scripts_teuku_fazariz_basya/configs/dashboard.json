@@ -1,0 +1,273 @@
+{
+    "widgets": [
+        {
+            "type": "text",
+            "x": 0,
+            "y": 0,
+            "width": 24,
+            "height": 2,
+            "properties": {
+                "markdown": "## AFORM Public Instance IPM and APM"
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 2,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "CPU Utilization (%)",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "metrics": [
+                    [ "group5-aform-riz/public", "cpu_usage_active", "InstanceId", "i-0039b7867de4cb042", "cpu", "cpu-total" ]
+                ],
+                "stacked": true
+            }
+        },
+        {
+            "type": "metric",
+            "x": 8,
+            "y": 2,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Memory Used (%)",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "metrics": [
+                    [ "group5-aform-riz/public", "mem_used_percent", "InstanceId", "i-0039b7867de4cb042" ]
+                ],
+                "stacked": true
+            }
+        },
+        {
+            "type": "metric",
+            "x": 16,
+            "y": 2,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Uptime",
+                "region": "ap-southeast-3",
+                "stat": "Maximum",
+                "period": 60,
+                "yAxis": {
+                    "left": {
+                        "min": 0,
+                        "max": 1
+                    }
+                },
+                "metrics": [
+                    [ "AWS/EC2", "StatusCheckFailed", "InstanceId", "i-0039b7867de4cb042", { "id": "m1", "visible": false, "region": "ap-southeast-3" } ],
+                    [ { "expression": "1 - m1", "label": "Status Up", "id": "e1", "region": "ap-southeast-3" } ]
+                ],
+                "view": "timeSeries",
+                "stacked": true
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 8,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "metrics": [
+                    [ "group5-aform-riz/public", "diskio_io_time", "InstanceId", "i-0039b7867de4cb042", "name", "nvme0n1", { "id": "m2", "region": "ap-southeast-3", "visible": false } ],
+                    [ ".", "diskio_write_bytes", ".", ".", ".", ".", { "id": "m1", "region": "ap-southeast-3", "label": "Write" } ],
+                    [ ".", "diskio_read_bytes", ".", ".", ".", ".", { "id": "m3", "region": "ap-southeast-3", "label": "Read" } ]
+                ],
+                "title": "Disk I/O (Bytes)",
+                "region": "ap-southeast-3",
+                "stat": "Sum",
+                "period": 60,
+                "view": "timeSeries",
+                "stacked": false
+            }
+        },
+        {
+            "type": "metric",
+            "x": 8,
+            "y": 8,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "metrics": [
+                    [ "group5-aform-riz/public", "diskio_io_time", "InstanceId", "i-0039b7867de4cb042", "name", "nvme0n1", { "id": "m2", "region": "ap-southeast-3", "label": "I/O time" } ]
+                ],
+                "title": "Disk I/O (ms)",
+                "region": "ap-southeast-3",
+                "stat": "Sum",
+                "period": 60,
+                "view": "timeSeries",
+                "stacked": false
+            }
+        },
+        {
+            "type": "metric",
+            "x": 16,
+            "y": 8,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "metrics": [
+                    [ "group5-aform-riz/public", "net_bytes_recv", "InstanceId", "i-0039b7867de4cb042", "interface", "ens5", { "id": "m1", "region": "ap-southeast-3" } ],
+                    [ ".", "net_bytes_sent", ".", ".", ".", ".", { "id": "m2", "region": "ap-southeast-3" } ]
+                ],
+                "title": "Network I/O (Bytes)",
+                "region": "ap-southeast-3",
+                "stat": "Sum",
+                "period": 300,
+                "view": "timeSeries",
+                "stacked": true
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 14,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Throughput (requests per min)",
+                "region": "ap-southeast-3",
+                "stat": "Sum",
+                "period": 60,
+                "metrics": [
+                    [ { "expression": "SUM(SEARCH('{group5-aform-riz/public,job,method,path,status_code} MetricName=\"http_requests_total\" job=\"aform_server\"', 'Sum', 60))", "label": "requests", "id": "e1", "region": "ap-southeast-3" } ]
+                ],
+                "stacked": true
+            }
+        },
+        {
+            "type": "metric",
+            "x": 8,
+            "y": 14,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Latency (avg, ms)",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "metrics": [
+                    [ "group5-aform-riz/public", "http_request_duration_seconds_sum", "path", "/", "method", "GET", "job", "aform_server", { "id": "s1", "stat": "Sum", "visible": false, "region": "ap-southeast-3" } ],
+                    [ ".", "http_request_duration_seconds_count", ".", ".", ".", ".", ".", ".", { "id": "c1", "stat": "Sum", "visible": false, "region": "ap-southeast-3" } ],
+                    [ ".", "http_request_duration_seconds_sum", ".", "/admin/login", ".", ".", ".", ".", { "id": "s2", "stat": "Sum", "visible": false, "region": "ap-southeast-3" } ],
+                    [ ".", "http_request_duration_seconds_count", ".", ".", ".", ".", ".", ".", { "id": "c2", "stat": "Sum", "visible": false, "region": "ap-southeast-3" } ],
+                    [ ".", "http_request_duration_seconds_sum", ".", ".", ".", "POST", ".", ".", { "id": "s3", "stat": "Sum", "visible": false, "region": "ap-southeast-3" } ],
+                    [ ".", "http_request_duration_seconds_count", ".", ".", ".", ".", ".", ".", { "id": "c3", "stat": "Sum", "visible": false, "region": "ap-southeast-3" } ],
+                    [ { "expression": "SUM([s1,s2,s3])", "id": "e1", "visible": false, "region": "ap-southeast-3" } ],
+                    [ { "expression": "SUM([c1,c2,c3])", "id": "e2", "visible": false, "region": "ap-southeast-3" } ],
+                    [ { "expression": "IF(FILL(e2,0) > 0, FILL(e1,0) / FILL(e2,0) * 1000, 0)", "label": "avg_latency", "id": "e3", "region": "ap-southeast-3" } ]
+                ],
+                "view": "timeSeries",
+                "stacked": true
+            }
+        },
+        {
+            "type": "metric",
+            "x": 16,
+            "y": 14,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "title": "Error Rate",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "metrics": [
+                    [ "group5-aform-riz/public", "http_request_errors_total", "path", "/", "method", "GET", "job", "aform_server", { "id": "er1", "stat": "Sum", "visible": false } ],
+                    [ ".", "http_requests_total", ".", ".", ".", ".", ".", ".", { "id": "t1", "stat": "Sum", "visible": false } ],
+                    [ ".", "http_request_errors_total", ".", "/admin/login", ".", ".", ".", ".", { "id": "er2", "stat": "Sum", "visible": false } ],
+                    [ ".", "http_requests_total", ".", ".", ".", ".", ".", ".", { "id": "t2", "stat": "Sum", "visible": false } ],
+                    [ ".", "http_request_errors_total", ".", ".", ".", "POST", ".", ".", { "id": "er3", "stat": "Sum", "visible": false } ],
+                    [ ".", "http_requests_total", ".", ".", ".", ".", ".", ".", { "id": "t3", "stat": "Sum", "visible": false } ],
+                    [ { "expression": "SUM([er1,er2,er3])", "id": "e1", "visible": false } ],
+                    [ { "expression": "SUM([t1,t2,t3])", "id": "e2", "visible": false } ],
+                    [ { "expression": "IF(FILL(e2,0) > 0, (FILL(e1,0) / FILL(e2,0)) * 100, 0)", "label": "error_rate", "id": "e3" } ]
+                ],
+                "view": "timeSeries",
+                "stacked": false
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 20,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "metrics": [
+                    [ { "expression": "SEARCH('{group5-aform-riz/public,job,method,path,quantile} MetricName=\"http_request_duration_seconds\" job=\"aform_server\" quantile=\"0.5\"', 'Average', 60)", "id": "m1", "region": "ap-southeast-3", "visible": false } ],
+                    [ { "expression": "m1*1000", "label": "p50 (ms)", "id": "e1", "region": "ap-southeast-3", "yAxis": "left" } ]
+                ],
+                "title": "Latency P50 (per path, ms)",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "view": "timeSeries",
+                "stacked": false
+            }
+        },
+        {
+            "type": "metric",
+            "x": 8,
+            "y": 20,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "metrics": [
+                    [ { "expression": "SEARCH('{group5-aform-riz/public,job,method,path,quantile} MetricName=\"http_request_duration_seconds\" job=\"aform_server\" quantile=\"0.9\"', 'Average', 60)", "id": "m1", "region": "ap-southeast-3", "visible": false } ],
+                    [ { "expression": "m1*1000", "label": "p90 (ms)", "id": "e1", "region": "ap-southeast-3", "yAxis": "left" } ]
+                ],
+                "title": "Latency P90 (per path, ms)",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "view": "timeSeries",
+                "stacked": false
+            }
+        },
+        {
+            "type": "metric",
+            "x": 16,
+            "y": 20,
+            "width": 8,
+            "height": 6,
+            "properties": {
+                "metrics": [
+                    [ { "expression": "SEARCH('{group5-aform-riz/public,job,method,path,quantile} MetricName=\"http_request_duration_seconds\" job=\"aform_server\" quantile=\"0.99\"', 'Average', 60)", "id": "m1", "region": "ap-southeast-3", "visible": false } ],
+                    [ { "expression": "m1*1000", "label": "p99 (ms)", "id": "e1", "region": "ap-southeast-3", "yAxis": "left" } ]
+                ],
+                "title": "Latency P99 (per path)",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "view": "timeSeries",
+                "stacked": false
+            }
+        },
+        {
+            "type": "metric",
+            "x": 0,
+            "y": 26,
+            "width": 24,
+            "height": 6,
+            "properties": {
+                "title": "Go Runtime",
+                "region": "ap-southeast-3",
+                "stat": "Average",
+                "period": 60,
+                "metrics": [
+                    [ "group5-aform-riz/public", "go_goroutines", "job", "aform_server", { "region": "ap-southeast-3" } ],
+                    [ "group5-aform-riz/public", "go_memstats_alloc_bytes", "job", "aform_server", { "region": "ap-southeast-3" } ]
+                ]
+            }
+        }
+    ]
+}

@@ -1,0 +1,6 @@
+# /etc/aform/deploy.conf — per-environment values for deploy.sh.
+# This file is the ONLY difference between dev / stag / prod.
+
+ENV=dev                                            # dev | stag | prod
+ARTIFACT_BUCKET=group6-aform-artifacts-bucket      # same bucket, per-env prefix
+AWS_REGION=ap-southeast-3

@@ -1,0 +1,55 @@
+{
+  "logs-stream": {
+    "kind": "Panel",
+    "spec": {
+      "id": 9,
+      "title": "Application Logs",
+      "description": "Live tail from aform-server systemd journal via Loki.",
+      "links": [],
+      "data": {
+        "kind": "QueryGroup",
+        "spec": {
+          "queries": [
+            {
+              "kind": "PanelQuery",
+              "spec": {
+                "refId": "A",
+                "hidden": false,
+                "query": {
+                  "kind": "DataQuery",
+                  "group": "loki",
+                  "version": "v0",
+                  "datasource": { "name": "${loki_ds}" },
+                  "spec": {
+                    "expr": "{job=\"$logs_job\", group=\"$group\", env=\"$env\"}",
+                    "queryType": "range",
+                    "editorMode": "code"
+                  }
+                }
+              }
+            }
+          ],
+          "transformations": [],
+          "queryOptions": {}
+        }
+      },
+      "vizConfig": {
+        "kind": "VizConfig",
+        "group": "logs",
+        "version": "10.0.0",
+        "spec": {
+          "options": {
+            "showLabels": false,
+            "showCommonLabels": false,
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none",
+            "enableLogDetails": true
+          },
+          "fieldConfig": { "defaults": {}, "overrides": [] }
+        }
+      }
+    }
+  }
+}

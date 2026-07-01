@@ -1,0 +1,107 @@
+// ─── METRICS ──────────────────────────────────────────────────────────────
+
+// Scrape app metrics from /metrics endpoint
+prometheus.scrape "aform_app" {
+  targets = [{
+    __address__ = "127.0.0.1:9091",
+    job         = "aform-server",
+    instance    = env("HOSTNAME"),
+  }]
+  forward_to      = [prometheus.remote_write.grafana_stack.receiver]
+  scrape_interval = "15s"
+  metrics_path    = "/metrics"
+}
+
+// Scrape host metrics: CPU, Memory, Disk I/O, Network I/O
+prometheus.exporter.unix "host" {}
+
+discovery.relabel "aform_host" {
+  targets = prometheus.exporter.unix.host.targets
+  rule {
+    target_label = "job"
+    replacement  = "integrations/unix"
+  }
+}
+
+prometheus.scrape "aform_host" {
+  targets    = discovery.relabel.aform_host.output
+  forward_to = [prometheus.remote_write.grafana_stack.receiver]
+  scrape_interval = "15s"
+}
+
+prometheus.remote_write "grafana_stack" {
+  endpoint {
+    url = env("GRAFANA_METRICS_URL")
+    tls_config {
+      insecure_skip_verify = true
+    }
+  }
+  external_labels = {
+    service = "aform",
+    env     = "prod",
+    group   = "group6",
+    host    = constants.hostname,
+  }
+}
+
+// ─── LOGS ─────────────────────────────────────────────────────────────────
+
+// Collect app logs from systemd journal (aform.service stdout/stderr)
+loki.source.journal "aform_service" {
+  forward_to = [loki.write.grafana_stack.receiver]
+  matches    = "_SYSTEMD_UNIT=aform-server.service"
+  labels = {
+    job     = "aform-systemd",
+    service = "aform",
+    env     = "prod",
+    group   = "group6",
+    host    = constants.hostname,
+  }
+}
+
+loki.write "grafana_stack" {
+  endpoint {
+    url = env("GRAFANA_LOGS_URL")
+    tls_config {
+      insecure_skip_verify = true
+    }
+  }
+}
+
+// ─── TRACES ───────────────────────────────────────────────────────────────
+
+// Receive OTLP traces from app (requires OpenTelemetry SDK in the Go app)
+otelcol.receiver.otlp "default" {
+  grpc { endpoint = "127.0.0.1:4317" }
+  http { endpoint = "127.0.0.1:4318" }
+  output {
+    traces = [otelcol.processor.transform.add_resource.input]
+  }
+}
+
+// Stamp env=prod and group=group6 as RESOURCE attributes so they're queryable
+// via Tempo's traceQL `resource.env` / `resource.group` filters. The Go SDK
+// already sets `service.name=aform` as a resource attribute.
+otelcol.processor.transform "add_resource" {
+  error_mode = "ignore"
+  trace_statements {
+    context = "resource"
+    statements = [
+      `set(attributes["env"], "prod")`,
+      `set(attributes["group"], "group6")`,
+    ]
+  }
+  output {
+    traces = [otelcol.exporter.otlp.grafana_stack.input]
+  }
+}
+
+otelcol.exporter.otlp "grafana_stack" {
+  client {
+    endpoint = env("GRAFANA_TRACES_URL")
+    tls {
+      insecure             = false
+      insecure_skip_verify = true
+    }
+  }
+}

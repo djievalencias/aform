@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Form — aform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="admin-nav">
+        <a href="/admin/dashboard" class="nav-brand">a<span class="nav-accent">form</span></a>
+        <div class="nav-right">
+            <span class="nav-email">{{ .Email }}</span>
+            <form method="POST" action="/admin/logout" style="display:inline">
+                <button type="submit" class="nav-btn">Sign Out</button>
+            </form>
+        </div>
+    </nav>
+    <main class="container">
+        <div class="header-row anim-fade-up">
+            <div>
+                <h2 class="page-title">Create New Form</h2>
+                <p class="page-subtitle">Set up a title and description, then add questions.</p>
+            </div>
+            <a href="/admin/dashboard" class="btn btn-ghost">Cancel</a>
+        </div>
+
+        {{ if .Error }}
+        <div class="alert alert-error anim-fade-up anim-delay-1">{{ .Error }}</div>
+        {{ end }}
+
+        <div class="card card-accent anim-fade-up anim-delay-1">
+            <form method="POST" action="/admin/forms">
+                <div class="form-group">
+                    <label for="title">Form Title</label>
+                    <input type="text" id="title" name="title" required placeholder="e.g. Customer Feedback Survey">
+                </div>
+                <div class="form-group">
+                    <label for="description">Description <span style="color:var(--stone-400);font-weight:400">(optional)</span></label>
+                    <textarea id="description" name="description" rows="3" placeholder="Brief description of the form's purpose"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Create Form</button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

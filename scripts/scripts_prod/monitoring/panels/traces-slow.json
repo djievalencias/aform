@@ -1,0 +1,52 @@
+{
+  "traces-slow": {
+    "kind": "Panel",
+    "spec": {
+      "id": 12,
+      "title": "Slow Traces (>100ms)",
+      "description": "Spans with duration above 100ms (TraceQL). Click a row to open the full trace.",
+      "links": [],
+      "data": {
+        "kind": "QueryGroup",
+        "spec": {
+          "queries": [
+            {
+              "kind": "PanelQuery",
+              "spec": {
+                "refId": "A",
+                "hidden": false,
+                "query": {
+                  "kind": "DataQuery",
+                  "group": "tempo",
+                  "version": "v0",
+                  "datasource": { "name": "${tempo_ds}" },
+                  "spec": {
+                    "query": "{ resource.service.name=\"aform\" && resource.group=\"$group\" && resource.env=\"$env\" && duration > 100ms }",
+                    "queryType": "traceql",
+                    "limit": 20,
+                    "tableType": "traces"
+                  }
+                }
+              }
+            }
+          ],
+          "transformations": [],
+          "queryOptions": {}
+        }
+      },
+      "vizConfig": {
+        "kind": "VizConfig",
+        "group": "table",
+        "version": "10.0.0",
+        "spec": {
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm",
+            "footer": { "show": false }
+          },
+          "fieldConfig": { "defaults": {}, "overrides": [] }
+        }
+      }
+    }
+  }
+}

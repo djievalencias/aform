@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Pre-commit hook: gofmt + golangci-lint on staged Go files.
+# Install (run once per clone):
+#   git config core.hooksPath scripts/githooks
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+GO_FILES=()
+while IFS= read -r line; do
+  [ -n "$line" ] && GO_FILES+=("$line")
+done < <(git diff --cached --name-only --diff-filter=ACMR | grep '\.go$' || true)
+
+if [ ${#GO_FILES[@]} -eq 0 ]; then
+  exit 0
+fi
+
+# 1. gofmt on staged files (warning only — CI is still strict)
+UNFORMATTED=$(gofmt -l "${GO_FILES[@]}" || true)
+if [ -n "$UNFORMATTED" ]; then
+  echo "pre-commit WARNING: the following files need formatting:" >&2
+  echo "$UNFORMATTED" >&2
+  echo "Run: gofmt -w ${UNFORMATTED//$'\n'/ }" >&2
+fi
+
+# 2. golangci-lint (warning only — CI is still strict)
+if ! command -v golangci-lint >/dev/null 2>&1; then
+  echo "pre-commit WARNING: golangci-lint not installed; skipping local lint." >&2
+  echo "Install (match CI v2.1.5):" >&2
+  echo "  brew install golangci-lint" >&2
+  echo "  # or:" >&2
+  echo "  go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.5" >&2
+  exit 0
+fi
+
+# Lint only new/changed code vs HEAD to keep commits fast.
+# CI still lints the full tree and blocks on findings.
+if ! golangci-lint run --new-from-rev=HEAD --timeout 2m; then
+  echo "pre-commit WARNING: lint findings above. CI will block if they aren't fixed." >&2
+fi
+exit 0

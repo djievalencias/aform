@@ -1,0 +1,25 @@
+[Unit]
+Description=aform web server
+After=network.target
+
+[Service]
+User=aform
+WorkingDirectory=/opt/aform
+UnsetEnvironment=AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE S3_ACCESS_KEY S3_SECRET_KEY
+Environment=AWS_SECRET_SOURCE=DEFAULT_SERVER
+Environment=AWS_SECRET_REGION=ap-southeast-3
+Environment=DB_SECRET_NAME=group6-aform-prod/database
+Environment=CACHE_SECRET_NAME=group6-aform-prod/redis
+Environment=QUEUE_SECRET_NAME=group6-aform-prod/rmq
+Environment=S3_BUCKET=group6-aform-prod-app-bucket
+Environment=S3_REGION=ap-southeast-3
+Environment=PORT=8080
+Environment=SESSION_KEY=replace-with-strong-random-value
+Environment=PGSSLMODE=verify-full
+Environment=PGSSLROOTCERT=/etc/ssl/aform-ca.crt
+ExecStart=/opt/aform/bin/server
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

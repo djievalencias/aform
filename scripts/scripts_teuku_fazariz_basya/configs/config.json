@@ -1,0 +1,114 @@
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "cwagent"
+  },
+  "metrics": {
+    "namespace": "group5-aform-riz/public",
+    "append_dimensions": {
+      "InstanceId": "${aws:InstanceId}"
+    },
+    "metrics_collected": {
+      "cpu": {
+        "measurement": [
+          "cpu_usage_active"
+        ],
+        "metrics_collection_interval": 60,
+        "totalcpu": true
+      },
+      "mem": {
+        "measurement": [
+          "mem_used_percent",
+          "mem_used"
+        ],
+        "metrics_collection_interval": 60
+      },
+      "diskio": {
+        "measurement": [
+          "io_time",
+          "write_bytes",
+          "read_bytes"
+        ],
+        "metrics_collection_interval": 60,
+        "resources": [
+          "*"
+        ]
+      },
+      "net": {
+        "measurement": [
+          "bytes_sent",
+          "bytes_recv"
+        ],
+        "metrics_collection_interval": 60,
+        "resources": [
+          "*"
+        ]
+      },
+      "system": {
+        "measurement": [
+          "uptime"
+        ],
+        "metrics_collection_interval": 60
+      }
+    }
+  },
+  "logs": {
+    "metrics_collected": {
+      "prometheus": {
+        "cluster_name": "public",
+        "prometheus_config_path": "/opt/aws/amazon-cloudwatch-agent/etc/prometheus.yaml",
+        "log_group_name": "/group5-aform-riz/public",
+        "emf_processor": {
+          "metric_namespace": "group5-aform-riz/public",
+          "metric_declaration": [
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^aform_server$",
+              "dimensions": [["job", "path", "method"]],
+              "metric_selectors": [
+                "^http_request_duration_seconds_sum$",
+                "^http_request_duration_seconds_count$",
+                "^http_request_duration_avg_seconds$",
+                "^http_request_errors_total$",
+                "^http_request_error_rate$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^aform_server$",
+              "dimensions": [["job", "path", "method", "status_code"]],
+              "metric_selectors": [
+                "^http_requests_total$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^aform_server$",
+              "dimensions": [["job", "path", "method"]],
+              "metric_selectors": [
+                "^http_requests_total$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^aform_server$",
+              "dimensions": [["job", "path", "method", "quantile"]],
+              "metric_selectors": [
+                "^http_request_duration_seconds$"
+              ]
+            },
+            {
+              "source_labels": ["job"],
+              "label_matcher": "^aform_server$",
+              "dimensions": [["job"]],
+              "metric_selectors": [
+                "^go_goroutines$",
+                "^go_memstats_alloc_bytes$"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

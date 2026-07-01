@@ -1,0 +1,26 @@
+profile: coverage.out
+
+# Threshold ratchets upward as packages get tested. Each phase sets the bar
+# just below currently-achieved coverage so accidental regressions fail CI
+# but planned work has headroom.
+# Phase 1 actual: 16.7%  → threshold: 15
+# Phase 2 actual: 37.1%  → threshold: 35  (services covered via sqlmock)
+# Phase 3 actual: 49.4%  → threshold: 45  (adapters + secrets consolidation)
+# Phase 4 actual: 94.4%  → threshold: 90  (handlers, middleware, file exclusions)
+threshold:
+  total: 90
+
+exclude:
+  # cmd entry points are pure wiring; tested transitively via deploy smoke tests
+  # database, redis, rmq, s3, and monitoring server have init functions that
+  # dial real services — they're verified by the server.sh deploy flow, not
+  # unit tests. The interesting methods (Set/Get session, Publish, Upload,
+  # PresignURL, IsPublic, etc.) live in adapter sibling files and ARE tested.
+  paths:
+    - ^cmd/
+    - ^migrations/
+    - internal/database/postgres\.go$
+    - internal/cache/redis\.go$
+    - internal/queue/rabbitmq\.go$
+    - internal/storage/s3\.go$
+    - internal/monitoring/prometheus\.go$

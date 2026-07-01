@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Form.Title }} — aform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="admin-nav">
+        <a href="/admin/dashboard" class="nav-brand">a<span class="nav-accent">form</span></a>
+        <div class="nav-right">
+            <span class="nav-email">{{ .Email }}</span>
+            <form method="POST" action="/admin/logout" style="display:inline">
+                <button type="submit" class="nav-btn">Sign Out</button>
+            </form>
+        </div>
+    </nav>
+    <main class="container">
+        <div class="header-row anim-fade-up">
+            <div>
+                <h2 class="page-title">{{ .Form.Title }}</h2>
+                <p class="page-subtitle">
+                    {{ if .Form.IsPublished }}
+                    <span class="badge badge-green">Live</span>
+                    {{ else }}
+                    <span class="badge badge-gray">Draft</span>
+                    {{ end }}
+                    &nbsp;&middot;&nbsp; <code>/f/{{ .Form.Slug }}</code>
+                </p>
+            </div>
+            <div class="header-actions">
+                {{ if .Form.IsPublished }}
+                <a href="/f/{{ .Form.Slug }}" target="_blank" class="btn btn-sm">Open Public Link</a>
+                {{ end }}
+                <form method="POST" action="/admin/forms/{{ .Form.ID }}/publish" style="display:inline">
+                    <button type="submit" class="btn {{ if .Form.IsPublished }}btn-warning{{ else }}btn-primary{{ end }}">
+                        {{ if .Form.IsPublished }}Unpublish{{ else }}Publish{{ end }}
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {{ if .Error }}
+        <div class="alert alert-error anim-fade-up anim-delay-1">{{ .Error }}</div>
+        {{ end }}
+
+        <div class="card card-accent anim-fade-up anim-delay-1">
+            <h3>Details</h3>
+            <form method="POST" action="/admin/forms/{{ .Form.ID }}">
+                <div class="form-group">
+                    <label for="title">Title</label>
+                    <input type="text" id="title" name="title" value="{{ .Form.Title }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="3">{{ .Form.Description }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Details</button>
+            </form>
+        </div>
+
+        <div class="card anim-fade-up anim-delay-2">
+            <h3>Questions</h3>
+
+            {{ if .Form.Questions }}
+            <div class="question-list">
+                {{ range $i, $q := .Form.Questions }}
+                <div class="question-item">
+                    <div class="question-info">
+                        <span class="badge badge-blue">{{ $q.Type }}</span>
+                        <strong>{{ $q.Label }}</strong>
+                        {{ if $q.IsRequired }}<span class="badge badge-red">Required</span>{{ end }}
+                        {{ if $q.OptionsList }}
+                        <div class="question-options">
+                            {{ range $i, $o := $q.OptionsList }}{{ if $i }} &middot; {{ end }}{{ $o }}{{ end }}
+                        </div>
+                        {{ end }}
+                    </div>
+                    <form method="POST" action="/admin/forms/{{ $.Form.ID }}/questions/{{ $q.ID }}/delete" style="display:inline">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this question?')">Remove</button>
+                    </form>
+                </div>
+                {{ end }}
+            </div>
+            {{ else }}
+            <div class="empty-state">
+                <p>No questions yet. Add your first question below.</p>
+            </div>
+            {{ end }}
+
+            <hr>
+
+            <div class="add-question-section">
+                <h4>Add Question</h4>
+                <form method="POST" action="/admin/forms/{{ .Form.ID }}/questions">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="qtype">Type</label>
+                            <select id="qtype" name="type" required onchange="toggleOptions(this.value)">
+                                <option value="text">Text</option>
+                                <option value="textarea">Textarea</option>
+                                <option value="radio">Radio</option>
+                                <option value="checkbox">Checkbox</option>
+                                <option value="dropdown">Dropdown</option>
+                                <option value="file">File Upload</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex:2">
+                            <label for="label">Question Label</label>
+                            <input type="text" id="label" name="label" required placeholder="e.g. What is your name?">
+                        </div>
+                    </div>
+                    <div class="form-group" id="options-group" style="display:none">
+                        <label for="options">Options <span style="color:var(--stone-400);font-weight:400">(one per line)</span></label>
+                        <textarea id="options" name="options" rows="3" placeholder="Option A&#10;Option B&#10;Option C"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="is_required"> Required field
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Question</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card card-danger anim-fade-up anim-delay-3">
+            <h3>Danger Zone</h3>
+            <p>Permanently delete this form and all its submissions. This cannot be undone.</p>
+            <form method="POST" action="/admin/forms/{{ .Form.ID }}/delete">
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure? This will permanently delete the form and all submissions.')">Delete Form</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+    function toggleOptions(fieldType) {
+        var el = document.getElementById('options-group');
+        if (fieldType === 'radio' || fieldType === 'checkbox' || fieldType === 'dropdown') {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    }
+    </script>
+</body>
+</html>

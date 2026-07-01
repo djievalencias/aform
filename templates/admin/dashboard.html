@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — aform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="admin-nav">
+        <a href="/admin/dashboard" class="nav-brand">a<span class="nav-accent">form</span></a>
+        <div class="nav-right">
+            <span class="nav-email">{{ .Email }}</span>
+            <form method="POST" action="/admin/logout" style="display:inline">
+                <button type="submit" class="nav-btn">Sign Out</button>
+            </form>
+        </div>
+    </nav>
+    <main class="container">
+        <div class="header-row anim-fade-up">
+            <div>
+                <h2 class="page-title">Your Forms</h2>
+            </div>
+            <a href="/admin/forms/new" class="btn btn-primary">+ New Form</a>
+        </div>
+
+        {{ if .Error }}
+        <div class="alert alert-error anim-fade-up anim-delay-1">{{ .Error }}</div>
+        {{ end }}
+
+        {{ if .Forms }}
+        <div class="table-wrap anim-fade-up anim-delay-1">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Slug</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ range .Forms }}
+                    <tr>
+                        <td><strong>{{ .Title }}</strong></td>
+                        <td><code>/f/{{ .Slug }}</code></td>
+                        <td>
+                            {{ if .IsPublished }}
+                            <span class="badge badge-green">Live</span>
+                            {{ else }}
+                            <span class="badge badge-gray">Draft</span>
+                            {{ end }}
+                        </td>
+                        <td>{{ .CreatedAt.Format "Jan 02, 2006" }}</td>
+                        <td class="actions-cell">
+                            <a href="/admin/forms/{{ .ID }}/edit" class="btn btn-sm">Edit</a>
+                            <a href="/admin/forms/{{ .ID }}/submissions" class="btn btn-sm">Responses</a>
+                        </td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+        {{ else }}
+        <div class="card anim-fade-up anim-delay-1">
+            <div class="empty-state">
+                <span class="empty-state-icon">&#9997;</span>
+                <p>No forms yet. Create your first form to get started.</p>
+            </div>
+        </div>
+        {{ end }}
+    </main>
+</body>
+</html>

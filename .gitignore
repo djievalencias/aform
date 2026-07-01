@@ -1,0 +1,54 @@
+# Binaries
+bin/
+server
+worker
+seed
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+
+# Uploads / runtime data
+uploads/
+
+# Logs
+*.log
+logs/
+
+# Serena
+.serena/
+
+# Claude
+.claude/
+CLAUDE.md
+
+# Certs
+scripts/scripts_prod/certs/

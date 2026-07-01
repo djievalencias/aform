@@ -1,0 +1,369 @@
+image: golang:1.25
+
+clone:
+  depth: full
+
+definitions:
+  caches:
+    gomod: ~/go/pkg/mod
+    gobuild: ~/.cache/go-build
+    golangcilint: ~/.cache/golangci-lint
+    sonar: ~/.sonar
+
+  steps:
+    - step: &lint
+        name: Lint (golangci-lint)
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        image: golangci/golangci-lint:v2.12.2-alpine
+
+        caches:
+          - gomod
+          - gobuild
+          - golangcilint
+
+        script:
+          - golangci-lint run --timeout 5m ./...
+
+    - step: &unit-test
+        name: Unit test with coverage
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        caches:
+          - gomod
+
+        script:
+          - go mod download
+          - go test -race -covermode=atomic -coverprofile=coverage.out ./...
+          - go tool cover -func=coverage.out | tail -1
+
+        artifacts:
+          - coverage.out
+
+    - step: &coverage-gate
+        name: Coverage gate
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        caches:
+          - gomod
+
+        script:
+          - GOTOOLCHAIN=auto go run github.com/vladopajic/go-test-coverage/v2@v2.17.0 --config=.testcoverage.yml
+
+    - step: &sast-sonarqube
+        name: SAST (SonarQube)
+        image: eclipse-temurin:17-jdk
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        caches:
+          - sonar
+
+        script:
+<<<<<<< HEAD
+          - cp "$JAVA_HOME/lib/security/cacerts" truststore.jks
+          - keytool -importcert -noprompt -file scripts/scripts_teuku_fazariz_basya/configs/certs/sonarqube-server.crt -alias sonarqube-internal -keystore truststore.jks -storepass changeit
+          - mkdir -p .bitbucket/pipelines/generated/pipeline/pipes/sonarsource/sonarqube-scan
+          - chmod -R 777 .bitbucket/pipelines/generated/pipeline/pipes
+=======
+>>>>>>> e77c9f7 (feat: sonarcube version)
+          - pipe: sonarsource/sonarqube-scan:3.0.0
+            variables:
+              SONAR_HOST_URL: ${SONAR_HOST_URL}
+              SONAR_TOKEN: ${SONAR_TOKEN}
+              SONAR_SCANNER_OPTS: "-Djavax.net.ssl.trustStore=truststore.jks -Djavax.net.ssl.trustStorePassword=changeit"
+
+    - step: &build
+        name: Build artifacts (linux/arm64)
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        caches:
+          - gomod
+
+        script:
+          - export GOOS=linux GOARCH=arm64 CGO_ENABLED=0
+          - go build -trimpath -ldflags="-s -w" -o bin/server ./cmd/server
+          - go build -trimpath -ldflags="-s -w" -o bin/worker ./cmd/worker
+          - go build -trimpath -ldflags="-s -w" -o bin/seed   ./cmd/seed
+          - tar -czf bin/frontend.tar.gz templates/ static/
+          - ls -lh bin/
+
+        artifacts:
+          - bin/server
+          - bin/worker
+          - bin/seed
+          - bin/frontend.tar.gz
+
+    - step: &upload-s3
+        name: Upload artifacts to S3
+
+        image: amazon/aws-cli:latest
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        script:
+          - |
+            if [ -n "${BITBUCKET_TAG}" ]; then
+              case "${BITBUCKET_TAG}" in
+                *-dev)  ENV=dev ;;
+                *-stag) ENV=staging ;;
+                *-prod) ENV=prod ;;
+                *)
+                  echo "ERROR: tag '${BITBUCKET_TAG}' has no xrecognised env suffix"
+                  echo "Expected one of: -dev, -stag, -prod"
+                  exit 1
+                  ;;
+              esac
+              VERSION="${BITBUCKET_TAG}"
+            else
+              ENV=dev
+              VERSION="${BITBUCKET_COMMIT:0:7}"
+            fi
+            echo "Target environment: ${ENV}"
+            echo "Version label:      ${VERSION}"
+          - DEST="s3://group6-aform-artifacts-bucket/${ENV}/${VERSION}"
+          - LATEST="s3://group6-aform-artifacts-bucket/${ENV}/latest"
+          - aws s3 cp bin/server             "${DEST}/server"
+          - aws s3 cp bin/worker             "${DEST}/worker"
+          - aws s3 cp bin/seed               "${DEST}/seed"
+          - aws s3 cp bin/frontend.tar.gz    "${DEST}/frontend.tar.gz"
+          - aws s3 cp "${DEST}/" "${LATEST}/" --recursive
+          - echo "Uploaded to ${DEST}/ and mirrored to ${LATEST}/"
+
+    - step: &deploy-dev
+        name: Deploy to dev instance
+        image: atlassian/default-image:4
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        script:
+          - SCRIPT="scripts/scripts_teuku_fazariz_basya/deploy.sh"
+          - scp -o StrictHostKeyChecking=accept-new "${SCRIPT}" ubuntu@${DEV_HOST}:/tmp/deploy.sh
+          - ssh ubuntu@${DEV_HOST} "sudo bash /tmp/deploy.sh ${BITBUCKET_TAG}"
+          - ssh ubuntu@${DEV_HOST} "rm -f /tmp/deploy.sh"
+
+    - step: &deploy-staging
+        name: Deploy to staging instance
+        image: atlassian/default-image:4
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        script:
+          - SCRIPT="scripts/scripts_teuku_fazariz_basya/deploy.sh"
+          - scp -o StrictHostKeyChecking=accept-new "${SCRIPT}" ubuntu@${STAGING_HOST}:/tmp/deploy.sh
+          - ssh ubuntu@${STAGING_HOST} "sudo bash /tmp/deploy.sh ${BITBUCKET_TAG}"
+          - ssh ubuntu@${STAGING_HOST} "rm -f /tmp/deploy.sh"
+
+    - step: &deploy-prod
+        name: Deploy to prod instance
+        image: atlassian/default-image:4
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        trigger: manual
+        script:
+          - SCRIPT="scripts/scripts_teuku_fazariz_basya/deploy.sh"
+          - scp -o StrictHostKeyChecking=accept-new "${SCRIPT}" ubuntu@${PROD_HOST}:/tmp/deploy.sh
+          - ssh ubuntu@${PROD_HOST} "sudo bash /tmp/deploy.sh ${BITBUCKET_TAG}"
+          - ssh ubuntu@${PROD_HOST} "rm -f /tmp/deploy.sh"
+
+    - step: &promote-and-deploy-staging
+        name: Promote to staging
+        image: atlassian/default-image:4
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        script:
+          - export DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC
+          - apt-get update -qq && apt-get install -y -qq awscli
+          - SCRIPT_DIR="scripts/scripts_teuku_fazariz_basya"
+          - BASE_VERSION="${SOURCE_VERSION%-*}"
+          - DST_VERSION="${BASE_VERSION}-stag"
+          - echo "Promoting ${SOURCE_VERSION} (dev) → ${DST_VERSION} (staging)"
+          - bash "${SCRIPT_DIR}/promote-build.sh" "${SOURCE_VERSION}" dev staging "${DST_VERSION}"
+          - scp -o StrictHostKeyChecking=accept-new "${SCRIPT_DIR}/deploy.sh" ubuntu@${STAGING_HOST}:/tmp/deploy.sh
+          - ssh ubuntu@${STAGING_HOST} "sudo bash /tmp/deploy.sh ${DST_VERSION}"
+          - ssh ubuntu@${STAGING_HOST} "rm -f /tmp/deploy.sh"
+
+    - step: &stop-all-ec2
+        name: Stop all Group6-aform EC2 instances
+        image: amazon/aws-cli:latest
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        trigger: manual
+        script:
+          - bash scripts/scripts_prod/stop-all-ec2.sh
+
+    - step: &stop-non-monitoring-ec2
+        name: Stop Group6-aform EC2 instances (keep monitoring)
+        image: amazon/aws-cli:latest
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        trigger: manual
+        script:
+          - bash scripts/scripts_prod/stop-non-monitoring-ec2.sh
+
+    - step: &stop-stateless-stateful-ec2
+        name: Stop Group6-aform stateless+stateful EC2 instances
+        image: amazon/aws-cli:latest
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        trigger: manual
+        script:
+          - bash scripts/scripts_prod/stop-stateless-stateful-ec2.sh
+
+    - step: &start-all-ec2
+        name: Start all Group6-aform EC2 instances
+        image: amazon/aws-cli:latest
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        trigger: manual
+        script:
+          - bash scripts/scripts_prod/start-all-ec2.sh
+
+    - step: &start-stateless-stateful-ec2
+        name: Start Group6-aform stateless+stateful EC2 instances
+        image: amazon/aws-cli:latest
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        trigger: manual
+        script:
+          - bash scripts/scripts_prod/start-stateless-stateful-ec2.sh
+
+    - step: &promote-and-deploy-prod
+        name: Promote to prod
+        image: atlassian/default-image:4
+
+        runs-on:
+          - self.hosted
+          - linux
+
+        script:
+          - export DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC
+          - apt-get update -qq && apt-get install -y -qq awscli
+          - SCRIPT_DIR="scripts/scripts_teuku_fazariz_basya"
+          - BASE_VERSION="${SOURCE_VERSION%-*}"
+          - DST_VERSION="${BASE_VERSION}-prod"
+          - echo "Promoting ${SOURCE_VERSION} (${SOURCE_ENV}) → ${DST_VERSION} (prod)"
+          - bash "${SCRIPT_DIR}/promote-build.sh" "${SOURCE_VERSION}" "${SOURCE_ENV}" prod "${DST_VERSION}"
+          - scp -o StrictHostKeyChecking=accept-new "${SCRIPT_DIR}/deploy.sh" ubuntu@${PROD_HOST}:/tmp/deploy.sh
+          - ssh ubuntu@${PROD_HOST} "sudo bash /tmp/deploy.sh ${DST_VERSION}"
+          - ssh ubuntu@${PROD_HOST} "rm -f /tmp/deploy.sh"
+
+pipelines:
+  branches:
+    "main":
+      - parallel:
+          - step: *lint
+          - step: *unit-test
+      - parallel:
+          - step: *coverage-gate
+          - step: *sast-sonarqube
+    "feature/*":
+      - parallel:
+          - step: *lint
+          - step: *unit-test
+      - parallel:
+          - step: *coverage-gate
+          - step: *sast-sonarqube
+
+  tags:
+    "*-dev":
+      - parallel:
+          - step: *lint
+          - step: *unit-test
+      - parallel:
+          - step: *coverage-gate
+          - step: *sast-sonarqube
+          - step: *build
+      - step: *upload-s3
+      - step: *deploy-dev
+    "*-stag":
+      - parallel:
+          - step: *lint
+          - step: *unit-test
+      - parallel:
+          - step: *coverage-gate
+          - step: *sast-sonarqube
+          - step: *build
+      - step: *upload-s3
+      - step: *deploy-staging
+    "*-prod":
+      - parallel:
+          - step: *lint
+          - step: *unit-test
+      - parallel:
+          - step: *coverage-gate
+          - step: *sast-sonarqube
+          - step: *build
+      - step: *upload-s3
+      - step: *deploy-prod
+
+  custom:
+    promote-to-staging:
+      - variables:
+          - name: SOURCE_VERSION
+            default: v0.0.0-dev
+      - step: *promote-and-deploy-staging
+
+    promote-to-prod:
+      - variables:
+          - name: SOURCE_VERSION
+            default: v0.0.0-dev
+          - name: SOURCE_ENV
+            default: staging
+      - step: *promote-and-deploy-prod
+
+    stop-all-ec2:
+      - step: *stop-all-ec2
+
+    stop-non-monitoring-ec2:
+      - step: *stop-non-monitoring-ec2
+
+    stop-stateless-stateful-ec2:
+      - step: *stop-stateless-stateful-ec2
+
+    start-all-ec2:
+      - step: *start-all-ec2
+
+    start-stateless-stateful-ec2:
+      - step: *start-stateless-stateful-ec2
